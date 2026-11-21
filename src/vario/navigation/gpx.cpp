@@ -259,13 +259,17 @@ namespace {
         if (result->totalRoutes >= maxRoutes) continue;
 
         Route* activeRoute = &result->routes[++result->totalRoutes];
+        *activeRoute = Route{};
         activeRoute->setName(field);
         while (nextCsvField(cursor, field, sizeof(field))) {
           char* wpName = trimInPlace(field);
           if (wpName[0] == '\0') continue;
           const WaypointID waypointIndex = result->findWaypointByName(wpName);
           if (waypointIndex && !result->addRoutePoint(activeRoute, waypointIndex)) {
-            if (error) *error = NavLoadError::RoutePointLimit;
+            if (error)
+              *error = activeRoute->totalPoints >= maxPointsPerRoute
+                           ? NavLoadError::RoutePointLimit
+                           : NavLoadError::RoutePointPoolLimit;
             return false;
           }
         }
@@ -403,7 +407,8 @@ WaypointID Navigator::addOrFindWaypoint(const Waypoint& waypoint) {
 
 bool Navigator::addRoutePoint(Route* route, WaypointID waypointIndex, uint16_t radiusM,
                               RoutePointRole role) {
-  if (!waypointIndex || totalRoutePointRefs >= maxRoutePointRefs) {
+  if (!waypointIndex || route->totalPoints >= maxPointsPerRoute ||
+      totalRoutePointRefs >= maxRoutePointRefs) {
     return false;
   }
   if (route->totalPoints == 0) {
@@ -1055,7 +1060,7 @@ bool gpx_readFile(fs::FS& fs, String fileName, NavLoadError* error, bool persist
     heap_monitor::checkpoint("gpx-read-end");
     return true;
   } else {
-    if (error && parser.routePointLimitExceeded()) *error = NavLoadError::RoutePointLimit;
+    if (error && parser.loadError() != NavLoadError::None) *error = parser.loadError();
     Serial.print("gpx_readFile error parsing GPX at line ");
     Serial.print(parser.line());
     Serial.print(" col ");

@@ -199,7 +199,7 @@ namespace route_store {
 
     bool normalizeCompactXctsk(JsonObjectConst input, JsonObject output, String& error) {
       JsonArrayConst turnpoints = input["t"].as<JsonArrayConst>();
-      if (turnpoints.size() > maxRoutePointRefs) {
+      if (turnpoints.size() > maxPointsPerRoute) {
         error = routeError("Route exceeds the 20-point limit.");
         return false;
       }
@@ -256,7 +256,7 @@ namespace route_store {
 
     bool normalizeFullXctsk(JsonObjectConst input, JsonObject output, String& error) {
       JsonArrayConst turnpoints = input["turnpoints"].as<JsonArrayConst>();
-      if (turnpoints.size() > maxRoutePointRefs) {
+      if (turnpoints.size() > maxPointsPerRoute) {
         error = routeError("Route exceeds the 20-point limit.");
         return false;
       }
@@ -377,7 +377,7 @@ namespace route_store {
       if (strcmp(schema, "leaf.route") != 0) return false;
 
       JsonArrayConst points = doc["points"].as<JsonArrayConst>();
-      if (points.isNull() || points.size() == 0 || points.size() > maxRoutePointRefs) return false;
+      if (points.isNull() || points.size() == 0 || points.size() > maxPointsPerRoute) return false;
 
       navigator.clear();
       Route route;
@@ -472,7 +472,7 @@ namespace route_store {
     route["name"] = name;
 
     JsonArray points = route["points"].as<JsonArray>();
-    if (points.size() > maxRoutePointRefs) {
+    if (points.size() > maxPointsPerRoute) {
       result.error = routeError("Route exceeds the 20-point limit.");
       heap_monitor::checkpoint("route-save-invalid");
       return false;
@@ -531,7 +531,7 @@ namespace route_store {
       return false;
     }
 
-    if (doc["points"].as<JsonArrayConst>().size() > maxRoutePointRefs) {
+    if (doc["points"].as<JsonArrayConst>().size() > maxPointsPerRoute) {
       if (loadError) *loadError = NavLoadError::RoutePointLimit;
       heap_monitor::checkpoint("route-load-fail");
       return false;

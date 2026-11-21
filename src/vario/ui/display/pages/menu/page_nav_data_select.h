@@ -16,6 +16,7 @@ class PageNavDataSelect : public MenuPage {
   void show(NavDataSelectMode mode = NavDataSelectMode::Destination);
   bool button_event(Button button, ButtonEvent state, uint8_t count) override;
   void draw() override;
+  void resetCursor() override { selection_ = CURSOR_BACK; }
 
  private:
   static constexpr uint8_t VISIBLE_ROWS = 10;
@@ -38,5 +39,7 @@ class PageNavDataSelect : public MenuPage {
   bool cursorOnBack() const;
 
   NavDataSelectMode mode_ = NavDataSelectMode::Destination;
+  // The combined destination list can exceed the base menu's signed 8-bit cursor.
+  int16_t selection_ = CURSOR_BACK;
   uint8_t firstVisible_ = 0;
 };

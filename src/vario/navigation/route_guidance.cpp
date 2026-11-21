@@ -21,7 +21,7 @@ namespace route_guidance {
       uint32_t sourceFixMs = 0;
     };
     struct Workspace {
-      Solver<maxRoutePointRefs> solver;
+      Solver<maxPointsPerRoute> solver;
       Projection projection;
       Published accepted{}, building{};
       GPSPositionSnapshot fix{};
@@ -216,7 +216,7 @@ namespace route_guidance {
         active > work.active + 1 ||
         (!work.initialized && work.phase == Phase::Idle && !work.blocked)) {
       restart(nav, hash);
-      if (!work.count || work.count > maxRoutePointRefs)
+      if (!work.count || work.count > maxPointsPerRoute)
         fail("route_capacity");
       else if (!supported(nav))
         fail("unsupported_task");
@@ -416,7 +416,7 @@ namespace route_guidance {
         "\"slices_over_budget\":%lu,\"max_request_latency_ms\":%lu,"
         "\"last_request_latency_ms\":%lu,\"max_first_plan_latency_ms\":%lu,"
         "\"plan_source_age_ms\":%lu,\"pending_request_age_ms\":%lu",
-        unsigned(maxRoutePointRefs), unsigned(work.count), phase, (unsigned long)d.maxGeometryUs,
+        unsigned(maxPointsPerRoute), unsigned(work.count), phase, (unsigned long)d.maxGeometryUs,
         (unsigned long)d.maxPublishPointUs, (unsigned long)d.maxRefreshUs,
         (unsigned long)d.slicesOverBudget, (unsigned long)d.maxRequestLatencyMs,
         (unsigned long)d.lastRequestLatencyMs, (unsigned long)d.maxFirstPlanLatencyMs,

@@ -409,7 +409,9 @@ void PageGpxFileSelect::loadSelectedFile() {
     speaker.playSound(fx::bad);
     loadFailed_ = true;
     snprintf(status_, sizeof(status_), "%s",
-             error == NavLoadError::RoutePointLimit ? "20-point limit" : "Load failed");
+             error == NavLoadError::RoutePointLimit       ? "20/route limit"
+             : error == NavLoadError::RoutePointPoolLimit ? "80 total limit"
+                                                          : "Load failed");
   }
 }
 

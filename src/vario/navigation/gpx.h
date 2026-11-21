@@ -11,7 +11,9 @@
 #define defaultWaypointRadius 400  // meters radius to count as "reaching/crossing" a waypoint
 #define maxRoutes 10
 #define maxNavPoints 120
-#define maxRoutePointRefs RouteIndex::Max
+// A file may share waypoints across several routes; keep storage separate from solver capacity.
+#define maxPointsPerRoute RouteIndex::Max
+#define maxRoutePointRefs 80
 #define maxGpxNameLength 15
 #define maxGpxFileNameLength 96
 
@@ -282,6 +284,6 @@ class Navigator {
 };
 extern Navigator navigator;
 
-enum class NavLoadError : uint8_t { None, InvalidFile, RoutePointLimit };
+enum class NavLoadError : uint8_t { None, InvalidFile, RoutePointLimit, RoutePointPoolLimit };
 bool gpx_readFile(fs::FS& fs, String fileName, NavLoadError* error = nullptr, bool persist = true);
 bool nav_readFile(fs::FS& fs, String fileName, NavLoadError* error = nullptr, bool persist = true);
