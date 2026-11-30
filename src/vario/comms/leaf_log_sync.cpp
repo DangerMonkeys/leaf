@@ -174,6 +174,10 @@ void LeafLogSync::scanEligibility() {
       path = scanDirectory_.getNextFileName();
       const int directoryError = errno;
       if (!path.isEmpty()) {
+        // Skip hidden files (that start with a '.'), OSX likes to pollute.
+        const int filenameStart = path.lastIndexOf('/') + 1;
+        if (path[filenameStart] == '.') continue;
+
         String logicalPath;
         if (logbook_io::candidatePath(path, logicalPath)) {
           if (scanPathsRemaining_ == UINT32_MAX ||

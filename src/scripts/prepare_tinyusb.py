@@ -2,9 +2,11 @@
 
 import hashlib
 from pathlib import Path
+import ssl
 from tempfile import NamedTemporaryFile
 from urllib.request import urlopen
 
+import certifi
 from SCons.Script import Import
 
 Import("env")
@@ -25,7 +27,8 @@ def prepare_dispatcher():
     cache = Path(env.subst("$PROJECT_BUILD_DIR")) / "tinyusb" / TINYUSB_REVISION
     source = cache / "leaf_tinyusb_usbd.inc"
     if not source.is_file() or hashlib.sha256(source.read_bytes()).hexdigest() != DISPATCHER_SHA256:
-        with urlopen(SOURCE_URL, timeout=30) as response:
+        context = ssl.create_default_context(cafile=certifi.where())
+        with urlopen(SOURCE_URL, context=context, timeout=30) as response:
             content = response.read(64 * 1024)
         if hashlib.sha256(content).hexdigest() != DISPATCHER_SHA256:
             raise RuntimeError("The pinned TinyUSB dispatcher failed SHA-256 verification.")
