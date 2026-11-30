@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstring>
 #include "logging/log.h"
+#include "storage/files.h"
 #include "storage/sd_card.h"
 
 namespace logbook_io {
@@ -43,7 +44,8 @@ namespace logbook_io {
     }
     bool safePath(const String& path) {
       return path.startsWith("/logbook/") && path.endsWith(".json") && path.indexOf("..") < 0 &&
-             path.indexOf('/', 9) < 0 && path.indexOf('\\') < 0;
+             path.indexOf('/', 9) < 0 && path.indexOf('\\') < 0 &&
+             !isAppleDoubleSidecar(path.c_str());
     }
     bool existsChecked(const String& path, bool& exists) {
       struct stat info;

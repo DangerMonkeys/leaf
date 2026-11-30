@@ -1,6 +1,14 @@
 #include "storage/files.h"
 
 #include <FS.h>
+#include <cstring>
+
+bool isAppleDoubleSidecar(const char* path) {
+  if (!path) return false;
+  const char* separator = std::strrchr(path, '/');
+  const char* name = separator ? separator + 1 : path;
+  return std::strncmp(name, "._", 2) == 0;
+}
 
 FileReader::FileReader(fs::FS& fs, String fileName) {
   // open file from SD card

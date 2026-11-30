@@ -7,6 +7,7 @@
 #include "logbook/logbook_entry.h"
 #include "logbook/logbook_io.h"
 #include "logging/log.h"
+#include "storage/files.h"
 #include "storage/sd_card.h"
 
 namespace {
@@ -628,7 +629,8 @@ bool LogbookStore::deleteEntry(const String& path) {
 bool LogbookStore::isLogbookJsonPath(const String& path) {
   const String normalizedPath = normalizePath(path);
   if (!normalizedPath.startsWith(String(LOGBOOK_DIR) + "/")) return false;
-  if (!normalizedPath.endsWith(".json")) return false;
+  if (!normalizedPath.endsWith(".json") || isAppleDoubleSidecar(normalizedPath.c_str()))
+    return false;
   if (normalizedPath.indexOf("..") >= 0 || normalizedPath.indexOf('\\') >= 0 ||
       normalizedPath.indexOf('/', 9) >= 0)
     return false;

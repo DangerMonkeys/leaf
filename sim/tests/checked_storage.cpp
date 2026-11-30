@@ -103,7 +103,19 @@ namespace {
     raw("/waypoints/bench.cup",
         "name,code,country,lat,lon,elev,style,rwdir,rwlen,freq,desc\nBench,B1,US,4730.000N,12212."
         "000W,100m,1,,,,\n");
-    assert(nav_readFile(SD_MMC, "/waypoints/bench.cup"));
+    const std::string sidecar("\x00\x05\x16\x07", 4);
+    raw("/waypoints/._bench.cup", sidecar);
+    navigator.clear();
+    PageGpxFileSelect picker;
+    picker.show();
+    picker.button_event(Button::CENTER, ButtonEvent::CLICKED, 0);
+    // The saved User Waypoints entry is pinned above the waypoint files.
+    picker.button_event(Button::DOWN, ButtonEvent::CLICKED, 0);
+    picker.button_event(Button::CENTER, ButtonEvent::CLICKED, 0);
+    assert(navigator.loadedFileWaypointCount() == 1);
+    assert(read("/waypoints/._bench.cup") == sidecar);
+    mainMenuPage.pop_all_pages();
+
     const auto active = read("/routes/active.json");
     faults("open");
     navigator.clear();
@@ -115,13 +127,16 @@ namespace {
     faults();
     raw("/routes/recovered.json.bak",
         R"({"schema":"leaf.route","name":"Recovered","points":[{"name":"A","lat":47.5,"lon":-122.2,"radius_m":400}]})");
-    PageGpxFileSelect picker;
+    raw("/routes/._active.json", sidecar);
+    raw("/routes/._recovered.json.bak", sidecar);
     picker.show();
     picker.button_event(Button::DOWN, ButtonEvent::CLICKED, 0);
     picker.button_event(Button::CENTER, ButtonEvent::CLICKED, 0);
     picker.button_event(Button::CENTER, ButtonEvent::CLICKED, 0);
     assert(navigator.totalRoutes == 1 && String(navigator.routes[1].name) == "Recovered");
     assert(std::filesystem::exists(root + "/routes/recovered.json"));
+    assert(read("/routes/._active.json") == sidecar);
+    assert(read("/routes/._recovered.json.bak") == sidecar);
     mainMenuPage.pop_all_pages();
   }
   void stackSave() {
