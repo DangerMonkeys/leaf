@@ -5,6 +5,8 @@
 
 #define FILE_READER_BUFFER_LEN (256)
 
+bool isAppleDoubleSidecar(const char* path);
+
 class FileReader {
  public:
   FileReader(fs::FS& fs, String fileName);

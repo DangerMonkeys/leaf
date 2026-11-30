@@ -8,6 +8,7 @@
 #include "navigation/gpx.h"
 #include "navigation/route_store.h"
 #include "navigation/user_waypoints.h"
+#include "storage/files.h"
 #include "storage/sd_card.h"
 #include "ui/audio/sound_effects.h"
 #include "ui/audio/speaker.h"
@@ -205,8 +206,9 @@ void PageGpxFileSelect::refreshIndex() {
 
   File entry = dir.openNextFile();
   while (entry) {
-    if (!entry.isDirectory()) {
-      String name = fileNameOnly(entry.name());
+    const char* entryName = entry.name();
+    if (!entry.isDirectory() && !isAppleDoubleSidecar(entryName)) {
+      String name = fileNameOnly(entryName);
       // Show a route whose replacement was interrupted after its old main became a backup.
       // Do not rename while a directory iterator is live; loadRouteFile recovers on selection.
       if (mode_ == Mode::SavedRoutes && name.endsWith(".json.bak")) {

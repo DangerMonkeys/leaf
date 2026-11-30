@@ -39,6 +39,7 @@
 #include "power.h"
 #include "profiles/profile_store.h"
 #include "storage/checked_file.h"
+#include "storage/files.h"
 #include "storage/sd_card.h"
 #include "system/version_info.h"
 #include "ui/audio/speaker.h"
@@ -873,6 +874,7 @@ namespace {
 
   String sanitizeNavUploadFileName(String fileName) {
     fileName = filenameFromUploadPath(fileName);
+    if (isAppleDoubleSidecar(fileName.c_str())) return "";
     const String ext = lowerFileExtension(fileName);
     if (!supportedNavUploadExtension(ext)) return "";
 
@@ -2054,7 +2056,8 @@ namespace {
       while (entry) {
         if (!entry.isDirectory()) {
           const String name = filenameFromUploadPath(entry.name());
-          if (supportedNavUploadExtension(lowerFileExtension(name))) {
+          if (!isAppleDoubleSidecar(name.c_str()) &&
+              supportedNavUploadExtension(lowerFileExtension(name))) {
             if (!first) json.write(",");
             first = false;
             json.write("{\"name\":\"");
@@ -2095,7 +2098,8 @@ namespace {
     }
 
     const String name = filenameFromUploadPath(doc["name"] | "");
-    if (name.isEmpty() || !supportedNavUploadExtension(lowerFileExtension(name))) {
+    if (isAppleDoubleSidecar(name.c_str()) ||
+        !supportedNavUploadExtension(lowerFileExtension(name))) {
       target.send(400, "application/json", "{\"detail\":\"Choose a waypoint file.\"}");
       return;
     }

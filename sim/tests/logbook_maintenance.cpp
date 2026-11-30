@@ -133,6 +133,33 @@ namespace {
     book.draw();
     assert(!SD_MMC.exists(path(900)));
   }
+
+  void appleDoubleSidecars() {
+    reset();
+    seed(1);
+    const String sidecar = String("/logbook/._") + LogbookStore::filenameFromPath(path(1));
+    const String backupSidecar = "/logbook/._orphan.json.bak";
+    for (const auto& file : {sidecar, backupSidecar}) {
+      std::ofstream data(root + file.c_str(), std::ios::binary);
+      data.write("\x00\x05\x16\x07", 4);
+      assert(data.good());
+    }
+
+    LogbookScan scan;
+    scan.begin(path(1));
+    while (scan.pending()) scan.service();
+    assert(scan.navigation().found && scan.navigation().total == 1);
+    assert(scan.navigation().previousPath.isEmpty() && scan.navigation().nextPath.isEmpty());
+    assert(LogbookStore::count() == 1 && !LogbookStore::isLogbookJsonPath(sidecar));
+
+    assert(LogbookStore::beginRepairSession());
+    check();
+    const auto status = LogbookStore::repairStatus();
+    assert(status.state == LogRepairState::Complete && status.checked == 1 && status.problems == 0);
+
+    assert(logbook_io::erase(path(1)) && !SD_MMC.exists(path(1)));
+    assert(SD_MMC.exists(sidecar) && SD_MMC.exists(backupSidecar));
+  }
   int temporaryRead(const char* stage) { return !strcmp(stage, "read") ? EIO : 0; }
   void readOutcomes() {
     reset();
@@ -360,6 +387,7 @@ int main(int argc, char** argv) {
   settings.system_autoOff = 0;
   settings.log_saveTrack = settings.log_autoStart = settings.log_autoStop = false;
   browsing();
+  appleDoubleSidecars();
   readOutcomes();
   maintenance();
   reset();
