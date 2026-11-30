@@ -155,6 +155,17 @@ namespace {
     assert(candidate.rejectionReason == "too_large");
   }
 
+  void skipsMacOsSidecar() {
+    reset("macos-sidecar");
+    addFlight("flight");
+    writeFile("/logbook/._flight.json", std::string("\x00\x05\x16\x07", 4));
+    scan();
+    assert(leafLogSync.totalCount() == 1);
+    finish();
+    assert(attempts == std::vector<std::string>{"flight.igc"});
+    assert(leafLogSync.result() == LeafLogSync::Result::Success);
+  }
+
   void largeLogbook() {
     reset("large");
     // beginSession has opened the directory, but has not enumerated it yet.
@@ -529,6 +540,7 @@ int main() {
   sim::clock().setSpeed(0);
   undatedCleanup();
   trackSizeLimits();
+  skipsMacOsSidecar();
   largeLogbook();
   retryCurrentFlight();
   alreadySyncedAndUnauthorized();
