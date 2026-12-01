@@ -1100,7 +1100,9 @@ namespace {
     json += loaded ? navigator.totalRoutes : 0;
     if (!loaded) {
       json += loadError == NavLoadError::RoutePointLimit
-                  ? ",\"detail\":\"File was saved but exceeds the 20-point route limit.\""
+                  ? ",\"detail\":\"File was saved but a route exceeds the 20-point limit.\""
+              : loadError == NavLoadError::RoutePointPoolLimit
+                  ? ",\"detail\":\"File was saved but exceeds 80 route points across all routes.\""
                   : ",\"detail\":\"File was saved, but Leaf could not load it.\"";
     }
     json += "}";
@@ -2114,7 +2116,9 @@ namespace {
     if (!nav_readFile(SD_MMC, path, &loadError)) {
       target.send(400, "application/json",
                   loadError == NavLoadError::RoutePointLimit
-                      ? "{\"detail\":\"File exceeds the 20-point route limit.\"}"
+                      ? "{\"detail\":\"A route in this file exceeds the 20-point limit.\"}"
+                  : loadError == NavLoadError::RoutePointPoolLimit
+                      ? "{\"detail\":\"File exceeds 80 route points across all routes.\"}"
                       : "{\"detail\":\"Leaf could not parse this waypoint file.\"}");
       return;
     }
@@ -2140,7 +2144,7 @@ namespace {
     name.trim();
     const bool activate = route["activate"] | true;
     JsonArray points = route["points"].as<JsonArray>();
-    if (points.size() > maxRoutePointRefs) {
+    if (points.size() > maxPointsPerRoute) {
       target.send(400, "application/json", "{\"detail\":\"Route exceeds the 20-point limit.\"}");
       return;
     }

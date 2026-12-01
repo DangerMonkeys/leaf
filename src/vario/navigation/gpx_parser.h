@@ -32,7 +32,7 @@ class GPXParser {
 
   inline String error() { return _error; }
 
-  bool routePointLimitExceeded() const { return _routePointLimitExceeded; }
+  NavLoadError loadError() const { return _loadError; }
 
   inline uint16_t line() { return _line; }
 
@@ -87,7 +87,7 @@ class GPXParser {
   uint32_t _charsReadTotal;
   bool _readAborted;
   bool _lastTagSelfClosing;
-  bool _routePointLimitExceeded = false;
+  NavLoadError _loadError = NavLoadError::None;
   String _error;
 };
 

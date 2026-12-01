@@ -432,6 +432,13 @@ $(BUILD)/route_optimizer_test: $(filter-out $(BUILD)/sim/emulator/main.o,$(OBJEC
 test-route-optimizer: $(BUILD)/route_optimizer_test
 	@cd $(ROOT) && $(BUILD)/route_optimizer_test
 
+.PHONY: test-nav-file-capacity
+$(BUILD)/nav_file_capacity_test: $(filter-out $(BUILD)/sim/emulator/main.o,$(OBJECTS)) $(SIM)/tests/nav_file_capacity.cpp
+	$(CXX) $(CXXFLAGS) -o $@ $(SIM)/tests/nav_file_capacity.cpp $(filter-out $(BUILD)/sim/emulator/main.o,$(OBJECTS)) $(LDFLAGS)
+
+test-nav-file-capacity: $(BUILD)/nav_file_capacity_test
+	@cd $(ROOT) && $(BUILD)/nav_file_capacity_test
+
 .PHONY: test-shutdown
 $(BUILD)/shutdown_policy_test: $(SIM)/tests/shutdown_policy.cpp $(ROOT)/src/vario/system/shutdown_policy.h $(ROOT)/src/vario/utils/producer_gate.h
 	@mkdir -p $(BUILD)

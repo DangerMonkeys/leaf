@@ -494,9 +494,14 @@ bool GPXParser::readRoute(Navigator* result, Route* route, bool storePoints) {
       if (!storePoints) {
         continue;
       }
+      if (route->totalPoints >= maxPointsPerRoute) {
+        _loadError = NavLoadError::RoutePointLimit;
+        _error = "maximum number of points per route exceeded";
+        return false;
+      }
       if (result->totalRoutePointRefs >= maxRoutePointRefs) {
-        _routePointLimitExceeded = true;
-        _error = "maximum number of route points exceeded";
+        _loadError = NavLoadError::RoutePointPoolLimit;
+        _error = "maximum total number of route points exceeded";
         return false;
       }
       WaypointID waypointIndex = result->findWaypointByName(waypoint.name);
@@ -513,7 +518,7 @@ bool GPXParser::readRoute(Navigator* result, Route* route, bool storePoints) {
         continue;
       }
       if (!result->addRoutePoint(route, waypointIndex)) {
-        _routePointLimitExceeded = true;
+        _loadError = NavLoadError::RoutePointLimit;
         _error = "maximum number of route points exceeded";
         return false;
       }

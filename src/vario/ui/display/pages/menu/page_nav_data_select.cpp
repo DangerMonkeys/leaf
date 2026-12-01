@@ -30,11 +30,9 @@ void PageNavDataSelect::show(NavDataSelectMode mode) {
 
   const uint8_t count = itemCount();
   if (count == 0) {
-    cursor_position = CURSOR_BACK;
-    cursor_max = CURSOR_BACK;
+    selection_ = CURSOR_BACK;
   } else {
-    cursor_position = 0;
-    cursor_max = count - 1;
+    selection_ = 0;
   }
 
   push_page(this);
@@ -120,75 +118,75 @@ bool PageNavDataSelect::itemIsRoute(uint8_t index) const { return index < naviga
 void PageNavDataSelect::moveCursorDown() {
   const uint8_t count = itemCount();
   if (count == 0) {
-    cursor_position = CURSOR_BACK;
+    selection_ = CURSOR_BACK;
     return;
   }
 
   if (cursorOnBack()) {
-    cursor_position = 0;
-  } else if (cursor_position >= static_cast<int8_t>(count - 1)) {
-    cursor_position = CURSOR_BACK;
+    selection_ = 0;
+  } else if (selection_ >= static_cast<int16_t>(count - 1)) {
+    selection_ = CURSOR_BACK;
   } else {
-    ++cursor_position;
+    ++selection_;
   }
 
   ensureCursorVisible();
-  playCursorMoveSound();
+  speaker.playSound(cursorOnBack() ? fx::doubleClick : fx::click);
 }
 
 void PageNavDataSelect::moveCursorUp() {
   const uint8_t count = itemCount();
   if (count == 0) {
-    cursor_position = CURSOR_BACK;
+    selection_ = CURSOR_BACK;
     return;
   }
 
   if (cursorOnBack()) {
-    cursor_position = count - 1;
-  } else if (cursor_position <= 0) {
-    cursor_position = CURSOR_BACK;
+    selection_ = count - 1;
+  } else if (selection_ <= 0) {
+    selection_ = CURSOR_BACK;
   } else {
-    --cursor_position;
+    --selection_;
   }
 
   ensureCursorVisible();
-  playCursorMoveSound();
+  speaker.playSound(cursorOnBack() ? fx::doubleClick : fx::click);
 }
 
 void PageNavDataSelect::pageCursorDown() {
   const uint8_t count = itemCount();
   if (count == 0 || cursorOnBack()) return;
 
-  const int8_t lastItem = count - 1;
-  const int8_t previous = cursor_position;
-  const int16_t next = cursor_position + VISIBLE_ROWS;
-  cursor_position = next > lastItem ? lastItem : next;
+  const int16_t lastItem = count - 1;
+  const int16_t previous = selection_;
+  const int16_t next = selection_ + VISIBLE_ROWS;
+  selection_ = next > lastItem ? lastItem : next;
 
-  if (cursor_position == previous) return;
+  if (selection_ == previous) return;
   ensureCursorVisible();
-  playCursorMoveSound();
+  speaker.playSound(cursorOnBack() ? fx::doubleClick : fx::click);
 }
 
 void PageNavDataSelect::pageCursorUp() {
   const uint8_t count = itemCount();
   if (count == 0 || cursorOnBack()) return;
 
-  const int8_t previous = cursor_position;
-  const int16_t next = cursor_position - VISIBLE_ROWS;
-  cursor_position = next < 0 ? 0 : next;
+  const int16_t previous = selection_;
+  const int16_t next = selection_ - VISIBLE_ROWS;
+  selection_ = next < 0 ? 0 : next;
 
-  if (cursor_position == previous) return;
+  if (selection_ == previous) return;
   ensureCursorVisible();
-  playCursorMoveSound();
+  speaker.playSound(cursorOnBack() ? fx::doubleClick : fx::click);
 }
 
 void PageNavDataSelect::ensureCursorVisible() {
   if (cursorOnBack() || itemCount() == 0) return;
 
-  if (cursor_position < firstVisible_) {
-    firstVisible_ = cursor_position;
-  } else if (cursor_position >= firstVisible_ + VISIBLE_ROWS) {
-    firstVisible_ = cursor_position - VISIBLE_ROWS + 1;
+  if (selection_ < firstVisible_) {
+    firstVisible_ = selection_;
+  } else if (selection_ >= firstVisible_ + VISIBLE_ROWS) {
+    firstVisible_ = selection_ - VISIBLE_ROWS + 1;
   }
 }
 
@@ -200,12 +198,12 @@ void PageNavDataSelect::close() {
 
 void PageNavDataSelect::selectCurrent() {
   const uint8_t count = itemCount();
-  if (cursorOnBack() || cursor_position < 0 || cursor_position >= count) return;
+  if (cursorOnBack() || selection_ < 0 || selection_ >= count) return;
 
   const bool activated =
-      itemIsRoute(cursor_position)
-          ? navigator.activateRoute(RouteID(cursor_position + 1))
-          : navigator.activatePoint(WaypointID(cursor_position - navigator.totalRoutes + 1));
+      itemIsRoute(selection_)
+          ? navigator.activateRoute(RouteID(selection_ + 1))
+          : navigator.activatePoint(WaypointID(selection_ - navigator.totalRoutes + 1));
   if (activated) {
     navDataMenuPage.backToNavDataMenu();
     pop_page();
@@ -215,7 +213,7 @@ void PageNavDataSelect::selectCurrent() {
 }
 
 void PageNavDataSelect::drawItemRow(uint8_t y, uint8_t index) {
-  const bool selected = cursor_position == index;
+  const bool selected = selection_ == index;
   menu_ui::beginRow(y, selected);
   u8g2.setCursor(2, y);
   menu_ui::printGlyph(itemIsRoute(index) ? menu_ui::GLYPH_ROUTE : menu_ui::GLYPH_WAYPOINT);
@@ -253,4 +251,4 @@ void PageNavDataSelect::drawFittedText(uint8_t x, uint8_t y, const char* text, u
   u8g2.print(buffer);
 }
 
-bool PageNavDataSelect::cursorOnBack() const { return cursor_position == CURSOR_BACK; }
+bool PageNavDataSelect::cursorOnBack() const { return selection_ == CURSOR_BACK; }
