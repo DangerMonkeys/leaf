@@ -549,7 +549,7 @@ Leaf will create folders and files on the SD card as you use different features:
 
 <h2 id="waypoints-and-routes">Waypoints and Routes</h2>
 
-<p>Leaf can load waypoint and route files from the SD card. Save waypoint files in the <strong>waypoints</strong> folder on the “LEAF VARIO” drive, or import a waypoint file from your phone using the <a href="#loading-waypoints">Web App</a>. Leaf accepts <strong>GPX</strong>, <strong>CUP</strong>, <strong>WPT</strong>, and <strong>WYP</strong> files. GPX files may contain waypoints, routes, or both.</p>
+<p>Leaf can load waypoint and route files from the SD card. Save waypoint files in the <strong>waypoints</strong> folder on the “LEAF VARIO” drive, or import a waypoint file from your phone using the <a href="#loading-waypoints">Web App</a>. Leaf accepts <strong>GPX</strong>, <strong>CUP</strong>, <strong>WPT</strong>, and <strong>WYP</strong> files. GPX and CUP files may contain routes as well as waypoints.</p>
 
 ### Loading and Activating Files
 
@@ -557,7 +557,7 @@ On Leaf, open <strong>Main Menu &rarr; Nav Data &rarr; Load File</strong>, then 
 
 <div>
   <p>The Nav Data page shows the loaded file and the number of waypoints and routes it contains. Choose <strong>Navigate To</strong> to select your destination. If you load a saved route from the routes folder, navigation starts automatically.</p>
-  <p>File limits: Up to <strong>20 points</strong> per route and <strong>120 waypoints</strong> per loaded file. A GPX file can load up to 10 routes with 80 route points in total; a point used in two routes counts twice. Files over the point limits will not load, and only the first 10 routes are loaded.</p>
+  <p>Leaf keeps up to <strong>120 waypoints</strong> per file. From a GPX or CUP file it loads up to <strong>10 routes</strong>, with up to <strong>20 points</strong> per route and <strong>80 points</strong> across the loaded routes. A waypoint used in two routes counts twice toward the 80-point limit. Leaf shows an error and stops the import if either route point limit is exceeded.</p>
   <p>Loading another file replaces the waypoints and routes currently in use. <strong>Clear All</strong> stops navigation and unloads them. Neither action deletes your saved files.</p>
 </div>
 
@@ -569,7 +569,7 @@ Open <strong>Main Menu &rarr; Nav Data &rarr; Navigate To</strong> to choose a w
 
 <br />
 
-When you select a route from a GPX file, or create or import a route from the Leaf Web App, Leaf automatically creates and saves a route file in the <strong>routes</strong> folder on the SD card. Saved routes can be loaded again later from <strong>Main Menu &rarr; Nav Data &rarr; Load File</strong>.
+When you select a route from a GPX or CUP file, or create or import a route from the Leaf Web App, Leaf automatically creates and saves a route file in the <strong>routes</strong> folder on the SD card. Saved routes can be loaded again later from <strong>Main Menu &rarr; Nav Data &rarr; Load File</strong>.
 
 ### Quick Access
 
@@ -805,7 +805,9 @@ Having issues connecting Leaf to WiFi networks? You can try the following:
 
 # Firmware Updates
 
-Leaf can update to the latest firmware over WiFi. If you have not saved a network yet, follow [Connect to WiFi](#connect-to-wifi) first.
+This manual covers Leaf firmware v0.2.5. The [v0.2.5 release page](https://github.com/DangerMonkeys/leaf/releases/tag/v0.2.5) has a download for each supported hardware version.
+
+Leaf’s WiFi updater installs the latest stable firmware. To install v0.2.5 while it is marked as a prerelease on GitHub, use the [manual firmware update instructions](#reloading-firmware-manually) below. To update over WiFi, follow [Connect to WiFi](#connect-to-wifi) first if you haven’t saved a network.
 
 <div className="manual-note-callout">
   <p><strong>Updating a Leaf running firmware v0.1.7 or earlier?</strong> See <a href="/user-manual/archive/v0-1-7-firmware-updates/">legacy firmware update instructions</a> for the older update process.</p>
