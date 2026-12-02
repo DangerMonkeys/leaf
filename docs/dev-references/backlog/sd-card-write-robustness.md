@@ -745,6 +745,7 @@ metrics; report the distinction explicitly.
 - [Diagnostic files cleanup backlog](https://leafvario.com/dev-references/backlog/diagnostic-files-cleanup/)
 - [Heap availability improvements backlog](https://leafvario.com/dev-references/backlog/heap-availability-improvements/)
 - [Vario timing robustness backlog](https://leafvario.com/dev-references/backlog/vario-timing-robustness/)
+- [Button actions and SD saves backlog](https://leafvario.com/dev-references/backlog/button-actions-and-sd-saves/)
 - [Runtime assessment and capture workflow](https://leafvario.com/dev-references/runtime-assessment/)
 - [ESP32-S3 interrupt allocation](https://docs.espressif.com/projects/esp-idf/en/v5.3.2/esp32s3/api-reference/system/intr_alloc.html)
 - [ESP32-S3 power management](https://docs.espressif.com/projects/esp-idf/en/v5.3.2/esp32s3/api-reference/system/power_management.html)

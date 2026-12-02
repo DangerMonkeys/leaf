@@ -17,6 +17,9 @@ climb estimate, and speaker timing currently depend on the same main loop
 that writes logs and services the Web App. A blocked loop can delay the next
 sensor read and leave the speaker playing the last commanded pitch.
 
+The [button actions and SD saves audit](https://leafvario.com/dev-references/backlog/button-actions-and-sd-saves/) tracks the
+Navigate waypoint-selection stalls measured on `v0.2.5`.
+
 ## Field evidence
 
 A 59:51 IGC from a Leaf 3.2.6 running `0.2.4-865d` passed its checksum. At
