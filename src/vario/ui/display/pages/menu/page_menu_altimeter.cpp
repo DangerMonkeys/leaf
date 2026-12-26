@@ -12,6 +12,7 @@
 #include "ui/display/pages.h"
 #include "ui/input/buttons.h"
 #include "ui/settings/settings.h"
+#include "units/pressure.h"
 
 // these are for cursor fields only
 enum altimeter_menu_items {
@@ -87,8 +88,13 @@ void AltimeterMenuPage::draw() {
     u8g2.setCursor(label_indent, start_y += 15);
     u8g2.print("Set:");
     u8g2.setCursor(32, start_y);
-    u8g2.print(baro.altimeterSetting, 3);
-    u8g2.print("inHg");
+    if (settings.units_pressure) {
+      u8g2.print(baro.altimeterSetting, 3);
+      u8g2.print("inHg");
+    } else {
+      u8g2.print(baro.altimeterSetting * HPA_PER_INHG, 1);
+      u8g2.print("hPa");
+    }
 
     uint8_t setting_choice_x = 78;
 

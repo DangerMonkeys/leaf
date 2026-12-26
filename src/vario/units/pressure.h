@@ -5,6 +5,8 @@
 
 #include "altitude.h"
 
+constexpr double HPA_PER_INHG = 33.86389;
+
 /// @brief Represents pressure (in 100ths of millibars hPa)
 struct Pressure {
   // Raw value in 100ths of millibars (hPa)

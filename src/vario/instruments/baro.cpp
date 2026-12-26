@@ -17,6 +17,7 @@
 #include "ui/audio/speaker.h"
 #include "ui/input/buttons.h"
 #include "ui/settings/settings.h"
+#include "units/pressure.h"
 #include "utils/flags_enum.h"
 #include "utils/magic_enum.h"
 
@@ -30,6 +31,15 @@ void Barometer::adjustAltSetting(int8_t dir, uint8_t count) {
   float increase = .001;  //
   if (count >= 1) increase *= 10;
   if (count >= 8) increase *= 5;
+
+  if (!settings.units_pressure) {
+    // The setting is always stored in inHg, but step in round hPa values from the displayed value
+    float increaseHpa = 0.1;
+    if (count >= 1) increaseHpa = 0.5;
+    if (count >= 8) increaseHpa = 2;
+    altimeterSetting = round(altimeterSetting * HPA_PER_INHG * 10) / 10 / HPA_PER_INHG;
+    increase = increaseHpa / HPA_PER_INHG;
+  }
 
   if (dir >= 1) {
     altimeterSetting += increase;

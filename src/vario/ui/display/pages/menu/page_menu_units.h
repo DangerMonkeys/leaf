@@ -10,7 +10,7 @@ class UnitsMenuPage : public SettingsMenuPage {
  public:
   UnitsMenuPage() {
     cursor_position = 0;
-    cursor_max = 7;
+    cursor_max = 8;
   }
   void draw();
 
@@ -18,8 +18,8 @@ class UnitsMenuPage : public SettingsMenuPage {
   void setting_change(Button dir, ButtonEvent state, uint8_t count);
 
  private:
-  static constexpr char* labels[8] = {"Back",     "Altitude", "ClimbRate", "Speed",
-                                      "Distance", "Heading",  "Temp",      "Time"};
+  static constexpr char* labels[9] = {"Back",    "Altitude", "ClimbRate", "Speed", "Distance",
+                                      "Heading", "Temp",     "Pressure",  "Time"};
 };
 
 #endif

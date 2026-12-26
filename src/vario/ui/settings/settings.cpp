@@ -307,6 +307,7 @@ void Settings::loadDefaults() {
   units_speed = DEF_UNITS_speed;
   units_heading = DEF_UNITS_heading;
   units_distance = DEF_UNITS_distance;
+  units_pressure = DEF_UNITS_pressure;
   units_hours = DEF_UNITS_hours;
 }
 
@@ -438,6 +439,8 @@ void Settings::retrieve() {
   units_speed = leafPrefs.getBool("UNITS_speed");
   units_heading = leafPrefs.getBool("UNITS_heading");
   units_distance = leafPrefs.getBool("UNITS_distance");
+  // Not present in settings saved by older firmware
+  units_pressure = leafPrefs.getBool("UNITS_pressure", DEF_UNITS_pressure);
   units_hours = leafPrefs.getBool("UNITS_hours");
 
   leafPrefs.end();
@@ -541,6 +544,7 @@ void Settings::save() {
   leafPrefs.putBool("UNITS_speed", units_speed);
   leafPrefs.putBool("UNITS_heading", units_heading);
   leafPrefs.putBool("UNITS_distance", units_distance);
+  leafPrefs.putBool("UNITS_pressure", units_pressure);
   leafPrefs.putBool("UNITS_hours", units_hours);
 
   leafPrefs.end();
