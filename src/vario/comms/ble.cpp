@@ -8,6 +8,7 @@
 #include <NimBLEDevice.h>
 #include "TinyGPSPlus.h"
 #include "comms/fanet_radio.h"
+#include "comms/nmea_format.h"
 #include "diagnostics/cpu_utilization.h"
 #include "diagnostics/diagnostic_logs.h"
 #include "diagnostics/fatal_error.h"
@@ -380,7 +381,7 @@ void BLE::bleTask(void* args) {
           fatalError("BLE GGA queue item does not own its string buffer");
           break;
         }
-        ble->addChecksumToNMEA(gpsGpggaBuffer);
+        nmea_format::addChecksum(gpsGpggaBuffer);
         ble->pCharacteristic->setValue((const uint8_t*)gpsGpggaBuffer.c_str(),
                                        gpsGpggaBuffer.size());
         ble->recordNusNotifyResult(ble->pCharacteristic->notify());
@@ -396,7 +397,7 @@ void BLE::bleTask(void* args) {
           fatalError("BLE RMC queue item does not own its string buffer");
           break;
         }
-        ble->addChecksumToNMEA(gpsGprmcBuffer);
+        nmea_format::addChecksum(gpsGprmcBuffer);
         ble->pCharacteristic->setValue((const uint8_t*)gpsGprmcBuffer.c_str(),
                                        gpsGprmcBuffer.size());
         ble->recordNusNotifyResult(ble->pCharacteristic->notify());
@@ -476,7 +477,6 @@ bool BLE::ownsInlineBuffer(const NMEAString& nmea) {
 void BLE::sendVarioUpdate() {
   if (baro.state() != Barometer::State::Ready) return;
   NMEAString nmea;
-  etl::string_stream stream(nmea);
   int32_t climbRate = baro.climbRateFilteredValid() ? baro.climbRateFiltered() : 0;
   char temperature[16] = "99";
   if (ambient.state() == Ambient::State::Ready) {
@@ -484,11 +484,8 @@ void BLE::sendVarioUpdate() {
   }
   const int battery = std::clamp<int>(power.info().batteryPercent, 0, 100);
 
-  stream << "$LK8EX1," << static_cast<int32_t>(baro.pressure()) << ","
-         << static_cast<uint>(baro.altF()) << "," << climbRate << "," << temperature << ","
-         << (1000 + battery) << ",";
-
-  addChecksumToNMEA(nmea);
+  nmea_format::formatLk8ex1(nmea, static_cast<int32_t>(baro.pressure()), baro.altF(), climbRate,
+                            temperature, battery);
   pCharacteristic->setValue((const uint8_t*)nmea.c_str(), nmea.size());
   recordNusNotifyResult(pCharacteristic->notify());
 }
@@ -622,28 +619,8 @@ void BLE::sendFanetUpdate(FanetPacket& msg) {
          << 0 << ","                                                     // source is FLARM
          << msg.rssi;                                                    // RSSI
 
-  addChecksumToNMEA(stringified);
+  nmea_format::addChecksum(stringified);
   pCharacteristic->setValue((const uint8_t*)stringified.c_str(), stringified.size());
   recordNusNotifyResult(pCharacteristic->notify());
   Serial.println(stringified.c_str());
-}
-
-void BLE::addChecksumToNMEA(etl::istring& nmea) {
-  const char hexChars[] = "0123456789ABCDEF";
-  uint16_t chk = 0, i = 1;
-  while (nmea[i] && nmea[i] != '*') {
-    chk ^= nmea[i];
-    i++;
-  }
-
-  if (i > (nmea.capacity() - 5)) {
-    return;
-  }
-  nmea.resize(i);
-
-  char checksumSuffix[] = {
-      '*', hexChars[(chk >> 4) & 0x0F], hexChars[chk & 0x0F], '\r', '\n',
-  };
-
-  nmea.append(checksumSuffix, 5);
 }
