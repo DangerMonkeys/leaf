@@ -57,7 +57,7 @@ class Barometer : public MessageSink<Barometer, PressureUpdate>,
   Pressure pressure() const;
 
   Pressure pressureFiltered;
-  float altimeterSetting = 29.921;
+  float altimeterSetting = 1013.25;  // hPa, whatever unit is displayed
   // raw pressure altitude in meters with standard altimeter setting (29.92)
   float altF();
 

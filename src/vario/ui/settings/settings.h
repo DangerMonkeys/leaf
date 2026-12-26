@@ -44,7 +44,7 @@
 // (lift air will apply from the lifty_air setting up to the climb_start value)
 #define DEF_LIFTY_AIR -4  // default -0.4m/s sink will trigger lifty air
 
-#define DEF_ALT_SETTING 29.921  // altimeter setting
+#define DEF_ALT_SETTING 1013.25  // altimeter setting (hPa)
 #define DEF_ALT_SYNC_GPS 1  // lock altimeter to GPS alt (to avoid local pressure setting issues)
 
 // Default GPS & Track Log Settings

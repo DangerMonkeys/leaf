@@ -75,9 +75,9 @@ void debugPage_draw() {
     u8g2.setCursor(65, 53);
     u8g2.setFont(leaf_6x12);
     if (settings.units_pressure)
-      u8g2.print(baro.altimeterSetting);
+      u8g2.print(baro.altimeterSetting / HPA_PER_INHG);
     else
-      u8g2.print(baro.altimeterSetting * HPA_PER_INHG, 0);
+      u8g2.print(baro.altimeterSetting, 0);
 
     /*
     // fix quality debugging

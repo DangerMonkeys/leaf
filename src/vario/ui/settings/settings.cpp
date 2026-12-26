@@ -346,6 +346,8 @@ void Settings::retrieve() {
   varioAudio.sinkRestSamplesMin = leafPrefs.getUShort("skOffStart", SINK_REST_SAMPLES_MIN);
   if (!validVarioAudioProfile(varioAudio)) varioAudio = VarioAudioProfile{};
   vario_altSetting = leafPrefs.getFloat("ALT_SETTING");
+  // Older firmware saved this in inHg (28 to 32)
+  if (vario_altSetting < 100) vario_altSetting *= HPA_PER_INHG;
   vario_altSyncToGPS = leafPrefs.getBool("ALT_SYNC_GPS");
 
   // GPS & Track Log Settings

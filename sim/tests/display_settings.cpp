@@ -470,13 +470,13 @@ namespace {
     const auto near = [](double actual, double expected) {
       return std::abs(actual - expected) < 0.001;
     };
-    const auto hpa = [] { return baro.altimeterSetting * HPA_PER_INHG; };
+    const auto inHg = [] { return baro.altimeterSetting / HPA_PER_INHG; };
     const float saved = baro.altimeterSetting;
 
     settings.units_pressure = true;
-    baro.altimeterSetting = 29.921;
+    baro.altimeterSetting = 29.921 * HPA_PER_INHG;
     baro.adjustAltSetting(1, 0);
-    assert(near(baro.altimeterSetting, 29.922));
+    assert(near(inHg(), 29.922));
     altimeterMenuPage.draw();
     saveScreen("sim/build-tests/altimeter-inhg.png");
     unitsMenuPage.draw();
@@ -484,26 +484,26 @@ namespace {
 
     // Changing the display unit alone must not change the calibration.
     settings.units_pressure = false;
-    assert(near(baro.altimeterSetting, 29.922));
+    assert(near(inHg(), 29.922));
     // Steps move to round hPa values and are reversible.
-    baro.altimeterSetting = 1013.27 / HPA_PER_INHG;
+    baro.altimeterSetting = 1013.27;
     baro.adjustAltSetting(1, 0);
-    assert(near(hpa(), 1013.4));
+    assert(near(baro.altimeterSetting, 1013.4));
     baro.adjustAltSetting(-1, 0);
-    assert(near(hpa(), 1013.3));
+    assert(near(baro.altimeterSetting, 1013.3));
     baro.adjustAltSetting(1, 1);
-    assert(near(hpa(), 1013.8));
+    assert(near(baro.altimeterSetting, 1013.8));
     baro.adjustAltSetting(1, 8);
-    assert(near(hpa(), 1015.8));
+    assert(near(baro.altimeterSetting, 1015.8));
     assert(near(settings.vario_altSetting, baro.altimeterSetting));
     altimeterMenuPage.draw();
     saveScreen("sim/build-tests/altimeter-hpa.png");
     unitsMenuPage.draw();
     saveScreen("sim/build-tests/units-hpa.png");
     for (int i = 0; i < 100; ++i) baro.adjustAltSetting(1, 8);
-    assert(baro.altimeterSetting == 32);
+    assert(baro.altimeterSetting == 1084);
     for (int i = 0; i < 100; ++i) baro.adjustAltSetting(-1, 8);
-    assert(baro.altimeterSetting == 28);
+    assert(baro.altimeterSetting == 948);
 
     baro.altimeterSetting = settings.vario_altSetting = saved;
 
@@ -511,13 +511,22 @@ namespace {
     settings.units_pressure = true;
     settings.retrieve();
     assert(!settings.units_pressure);
-    // Settings saved by older firmware have no pressure unit: keep showing inHg.
+    // Settings saved by older firmware are in inHg and have no pressure unit: keep showing inHg.
     Preferences prefs;
     prefs.begin("varioPrefs", false);
+    const float savedPref = prefs.getFloat("ALT_SETTING");
     prefs.remove("UNITS_pressure");
+    prefs.putFloat("ALT_SETTING", 30.12);
     prefs.end();
     settings.retrieve();
     assert(settings.units_pressure);
+    assert(near(settings.vario_altSetting, 30.12 * HPA_PER_INHG));
+    // Once saved in hPa, the setting must not be converted again.
+    settings.save();
+    settings.retrieve();
+    assert(near(settings.vario_altSetting, 30.12 * HPA_PER_INHG));
+    settings.vario_altSetting = savedPref;
+    settings.save();
   }
 
   void checkElevationImports() {
