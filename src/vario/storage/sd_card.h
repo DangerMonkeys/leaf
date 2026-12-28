@@ -64,6 +64,7 @@ class SDCard {
   // Whether the SD card is currently mounted (used to compare against the SD_DETECT
   // pin so we can tell if a card has been inserted or removed)
   bool mounted_ = false;
+  bool unmountPending_ = false;  // A removed card still has a track file open
 
   FirmwareMSC* firmwareMSC_ = nullptr;
   USBMSC* msc_ = nullptr;

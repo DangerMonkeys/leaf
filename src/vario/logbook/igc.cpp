@@ -20,6 +20,9 @@
 #include "wind_estimate/wind_estimate.h"
 
 namespace {
+  constexpr uint32_t START_WAIT_MS = 2000;   // The header can be larger than the queue
+  constexpr uint32_t FINISH_WAIT_MS = 3000;  // Fits inside the shutdown deadline
+
   String utcTimeString() {
     char buf[8];
     tm cal;
@@ -306,6 +309,7 @@ const String Igc::desiredFileName() const {
 void Igc::log(unsigned long durationSec) {
   // Short-circuit if we've not yet started a flight
   if (!started()) return;
+  logDropped();
   const bool writeFix = gps.hasUsableFix() && baro.state() == Barometer::State::Ready;
   if (writeFix) {
     logSensorClock();
@@ -327,7 +331,7 @@ void Igc::logSensors(bool writeSample) {
   const String utc = utcTimeString();
   ambientLog_.update(millis(), utc.c_str(), ambientValid, ambientValid ? ambient.temp() : 0,
                      ambientValid ? ambient.humidity() : 0,
-                     [this](const char* line) { recordOutput_.println(line); });
+                     [this](const char* line) { writer_.println(line); });
 }
 
 void Igc::logSensorClock() {
@@ -355,11 +359,25 @@ void Igc::logSensorClock() {
 }
 
 bool Igc::startFlight() {
-  auto success = Flight::startFlight();
-  if (!success) return false;
+  if (!writer_.prepare()) return false;
+  if (!Flight::startFlight()) {
+    writer_.cancel();
+    return false;
+  }
+  // The writer owns the file from here on.
+  const bool writing = writer_.begin(file, filePath_);
+  if (!writing) {
+    file.close();
+    SD_MMC.remove(filePath_);
+    filePath_ = "";
+  }
+  file = File();
+  if (!writing) return false;
 
-  recordOutput_.reset();
-  logger.setOutput(recordOutput_);
+  fileSaved_ = false;
+  droppedNoted_ = 0;
+  writer_.allowWaiting(START_WAIT_MS);
+  logger.setOutput(writer_);
   sensorLog_.reset();
   ambientLog_.reset();
   sensorClockValid_ = false;
@@ -410,7 +428,7 @@ bool Igc::startFlight() {
                                          IRecordExtension(3, "TRT"), IRecordExtension(3, "WDI"),
                                          IRecordExtension(3, "WSP"), IRecordExtension(3, "VAR")};
   logger.writeIRecord(sizeof(extensions) / sizeof(extensions[0]), extensions);
-  recordOutput_.println(IgcAmbientLog::DECLARATION);
+  writer_.println(IgcAmbientLog::DECLARATION);
   char config[73];
   snprintf(config, sizeof(config), "FDCFG V=1 WRITE_MS=%lu GAP_MS=%lu REPORT_MS=%lu",
            (unsigned long)FlightDiagnostics::SLOW_WRITE_MS,
@@ -419,6 +437,7 @@ bool Igc::startFlight() {
   logger.writeLRecord("SENSOR V=2 G=MG HEX=1");
   writeActiveNavigationDeclaration();
   log_writeStartDiagnostics(logger);
+  writer_.allowWaiting(0);
 
   return true;
 }
@@ -445,6 +464,7 @@ void Igc::logDiagnostics(bool final) {
 
 void Igc::markEnd(const char* cause) {
   if (!started()) return;
+  writer_.allowWaiting(FINISH_WAIT_MS);  // One limit for everything up to the closed file
   char line[64];
   snprintf(line, sizeof(line), "END V=1 CAUSE=%s T_MS=%lu", cause,
            static_cast<unsigned long>(millis()));
@@ -454,10 +474,32 @@ void Igc::markEnd(const char* cause) {
 void Igc::end(const FlightStats stats, bool showSummary) {
   // If we've not started a flight yet, don't write to disk.
   if (started()) {
+    if (!writer_.mayWait()) writer_.allowWaiting(FINISH_WAIT_MS);
+    logDropped();
     logDiagnostics(true);
-    recordOutput_.writeGRecord();
+    fileSaved_ = writer_.finish();
   }
-  Flight::end(stats, showSummary);
+}
+
+bool Igc::releaseFile(uint32_t waitMs, bool cardRemoved) {
+  if (cardRemoved) {
+    writer_.abandon();
+  } else if (started()) {
+    writer_.allowWaiting(waitMs);
+    fileSaved_ = writer_.finish();
+  }
+  return writer_.waitUntilClosed(waitMs);
+}
+
+// Leaves a note where records are missing, once there is room for it.
+void Igc::logDropped() {
+  const uint32_t dropped = writer_.droppedRecords();
+  if (dropped == droppedNoted_ || !writer_.hasSpace(100)) return;
+  char line[48];
+  snprintf(line, sizeof(line), "DROP N=%lu T=%lu", (unsigned long)(dropped - droppedNoted_),
+           (unsigned long)millis());
+  logger.writeLRecord(line);
+  droppedNoted_ = dropped;
 }
 
 void Igc::setPilotFromProfiles() {

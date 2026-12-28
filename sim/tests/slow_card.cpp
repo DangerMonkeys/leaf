@@ -102,10 +102,11 @@ namespace {
   uint32_t stallMs = 0;
   std::atomic<bool> stallNextWrite{false};
 
-  void onWrite(const char* path, size_t) {
-    if (!strstr(path, ".igc") || !stallNextWrite.exchange(false)) return;
-    writeStarted = true;  // The air changes now, so a held-up vario misses the whole change
+  bool onWrite(const char* path, size_t) {
+    if (!strstr(path, ".igc") || !stallNextWrite) return true;
     const uint64_t until = sim::clock().nowUs() + uint64_t(stallMs) * 1000;
+    writeStarted = true;  // The air changes now, so a held-up vario misses the whole change
+    stallNextWrite = false;
     if (std::this_thread::get_id() == deviceThread) {
       // The main loop is stuck in this write: time passes, but nothing else runs.
       while (sim::clock().nowUs() < until) {
@@ -117,6 +118,14 @@ namespace {
       while (sim::clock().nowUs() < until)
         std::this_thread::sleep_for(std::chrono::microseconds(20));
     }
+    return true;
+  }
+
+  // Gives a writer on another thread time to start the write, so that the air always changes at the
+  // same point in the beep.
+  void waitForWrite() {
+    for (int i = 0; i < 50000 && stallNextWrite; ++i)
+      std::this_thread::sleep_for(std::chrono::microseconds(20));
   }
 
   // ------------------------------------------------------------------ the sensors
@@ -217,7 +226,11 @@ namespace {
     for (int i = 0; i < 2 * CYCLES; ++i) {
       nextTargetMps = i % 2 ? -CLIMB_MPS : CLIMB_MPS;
       stallNextWrite = true;
-      while (targetMps != nextTargetMps) runFor(1);
+      while (targetMps != nextTargetMps) {
+        const auto second = logbook.duration;
+        runFor(1);
+        if (logbook.duration != second) waitForWrite();
+      }
       runFor(LEG_MS);
       finishLeg();
     }
@@ -273,7 +286,6 @@ int main(int argc, char** argv) {
               r.silenceMs <= reference.silenceMs + TOLERANCE_MS &&
               r.longestFixGapS <= reference.longestFixGapS;
   }
-  // Today the main loop writes to the card itself, so this fails.
   puts(passed ? "The vario keeps up while the card is slow" : "A slow card holds up the vario");
   return passed ? 0 : 1;
 }

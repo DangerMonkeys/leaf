@@ -406,13 +406,21 @@ $(BUILD)/flat_acceleration_bias_test: $(SIM)/tests/flat_acceleration_bias.cpp $(
 	@mkdir -p $(BUILD)
 	@$(CXX) $(CXXFLAGS) -o $@ $(SIM)/tests/flat_acceleration_bias.cpp $(ROOT)/src/vario/math/kalman.cpp
 
-# Stalls IGC writes in flight. Fails while a slow card can hold up the vario.
+# Stalls IGC writes in flight and checks that the vario does not notice.
 .PHONY: test-slow-card
 $(BUILD)/slow_card_test: $(filter-out $(BUILD)/sim/emulator/main.o,$(OBJECTS)) $(SIM)/tests/slow_card.cpp
 	@$(CXX) $(CXXFLAGS) -o $@ $(SIM)/tests/slow_card.cpp $(filter-out $(BUILD)/sim/emulator/main.o,$(OBJECTS)) $(LDFLAGS)
 
 test-slow-card: $(BUILD)/slow_card_test $(BUILD)/igc_checksum_validator
 	@cd $(ROOT) && $(BUILD)/slow_card_test $(BUILD)/igc_checksum_validator
+
+# Full queue, failed writes, card removal, and stopping or shutting down with writes waiting.
+.PHONY: test-track-writer
+$(BUILD)/track_writer_test: $(filter-out $(BUILD)/sim/emulator/main.o,$(OBJECTS)) $(SIM)/tests/track_writer.cpp
+	@$(CXX) $(CXXFLAGS) -o $@ $(SIM)/tests/track_writer.cpp $(filter-out $(BUILD)/sim/emulator/main.o,$(OBJECTS)) $(LDFLAGS)
+
+test-track-writer: $(BUILD)/track_writer_test $(BUILD)/igc_checksum_validator
+	@cd $(ROOT) && $(BUILD)/track_writer_test $(BUILD)/igc_checksum_validator
 
 .PHONY: test-climb-display-average
 $(BUILD)/climb_display_average_test: $(filter-out $(BUILD)/sim/emulator/main.o,$(OBJECTS)) $(SIM)/tests/climb_display_average.cpp

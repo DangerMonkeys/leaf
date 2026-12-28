@@ -14,7 +14,7 @@ class Flight {
   // Logs a datapoint
   virtual void log(unsigned long durationSec) {}
 
-  bool started();
+  virtual bool started();
   const String trackLogFormat() const { return fileNameSuffix(); }
   String trackLogPath() const;
 

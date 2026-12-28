@@ -117,6 +117,30 @@ write an end record. Flights with track saving disabled, or stopped before an IG
 opens, have no IGC diagnostics. The normal writer includes all diagnostics in its
 checksum.
 
+### Writing the IGC file
+
+The main loop never writes the IGC file itself. It adds records to a 2 KB queue in
+`logbook/track_writer.cpp`, and a priority 5 task with a 4 KB stack writes, signs and closes
+the file. The queue and the task exist only while a track is open. The other flight-time
+writers (logbook JSON, System Events, Log FANET and Bus Log) still run on the main loop.
+
+- Flights record about 80 bytes a second, so the queue covers a stall of well over ten seconds.
+- If it still fills up, whole records are dropped and counted. Once there is room, a record
+  gives the number missing: `LXLVDROP N=66 T=101234`, where T is the uptime in milliseconds.
+- A failed write is retried every 100 ms with the same data.
+- The checksum covers exactly what the filesystem accepted, in order.
+- Starting a track waits up to two seconds for room, because the header can exceed the queue.
+- Stopping waits up to three seconds in total for the file to be written, signed and closed,
+  and then compares its size on the card. After that the task finishes by itself. The card is
+  not unmounted, formatted or handed to USB, and no new track starts, until it has.
+- If the card is removed, the file is closed. If the card comes back during the same flight,
+  recording continues in a new file and the flight statistics carry on.
+
+The pilot sees a message and hears the failure sound once per flight for a removed card, a
+failed write, a full queue or too little memory, and at the stop if the file is incomplete.
+Run `make -C sim test-slow-card test-track-writer` after changing any of this. The simulator
+does not measure the task's stack or the card's speed, so check those on a device.
+
 Run `make -C sim test-flight-start-window test-flight-auto-start test-thermal-lifecycle`
 in the usual container for model boundaries, sign reflection, GPS/barometer
 dropouts, history, real fused-sensor launches and IGC lifecycle checks.
@@ -318,7 +342,7 @@ gap timestamps mark the arriving observation after the gap.
 
 | K | Meaning |
 | --- | --- |
-| `WRITE` | Actual IGC-backed Print write call took at least 100 ms, including automatic filesystem buffer writes. The measurement includes waiting in the storage stack; it does not establish which storage layer caused the delay. |
+| `WRITE` | Actual IGC-backed Print write call took at least 100 ms, including automatic filesystem buffer writes. The measurement includes waiting in the storage stack; it does not establish which storage layer caused the delay. The write runs on the IGC writer task, so it no longer delays the sensors. |
 | `IMU` | Explicit `IMU::wake` reset. R: 1=unspecified, 2=sleep, 4=wake, 8=sensor reset message, 16=source change, 32=missing LSM acceleration, 64=invalid gravity projection, 128=bias calibration. DT=0. |
 | `GRAVITY` | Legacy gravity estimate recovery reset. DT=0. |
 | `KALMAN` | Existing >1.5-second observation-gap guard actually reinitialized the estimator. DT is the measured Kalman update interval, not an acceleration-only gap. Normal first initialization is not a reset event. |
@@ -334,8 +358,8 @@ optional developer logs and other SD users are outside WRITE's measurement.
 Events outside a timer session are ignored, and pending counters clear at start/stop.
 Flights with track saving off, or stopped before an IGC opens, have no IGC event output.
 
-The counters and reduced traffic aid diagnosis; they do not make synchronous SD writes
-nonblocking or guarantee sensor deadlines. A simulator can verify reporting limits and
+The counters and reduced traffic aid diagnosis; they do not make the remaining synchronous SD
+writes nonblocking or guarantee sensor deadlines. A simulator can verify reporting limits and
 recovery after injected delays, but physical SD latency still needs a device/card comparison.
 
 Run `make -C sim test-g-load test-flight-auto-start test-vario-continuity` for the

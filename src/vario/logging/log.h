@@ -44,6 +44,10 @@ String flightTimer_getString();
 
 String log_createTrackFileName(void);
 
+// Closes any open track file so the card can be unmounted or handed to USB. A removed card gets no
+// further writes. Returns false if the file is still open after the wait.
+bool log_releaseTrackFile(uint32_t waitMs, bool cardRemoved = false);
+
 void log_captureValues(void);
 void log_checkMinMaxValues(void);
 void log_captureEndingValues(void);

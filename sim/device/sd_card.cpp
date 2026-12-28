@@ -21,6 +21,10 @@
 
 SDCard sdcard;
 
+namespace {
+  constexpr uint32_t TRACK_CLOSE_WAIT_MS = 3000;
+}
+
 bool SDCard::isCardPresent() { return SD_MMC.simPresent(); }
 
 void SDCard::init(bool reserveMassStorage) {
@@ -43,6 +47,9 @@ bool SDCard::mount() {
 void SDCard::unmount() {
   logbook_io::Guard transaction;
   if (!transaction) return;
+  const bool removed = unmountPending_ || !isCardPresent();
+  unmountPending_ = removed && !log_releaseTrackFile(0, true);
+  if (unmountPending_ || (!removed && !log_releaseTrackFile(TRACK_CLOSE_WAIT_MS))) return;
   SD_MMC.end();
   mounted_ = false;
 }
@@ -52,7 +59,7 @@ void SDCard::update() {
   const bool present = isCardPresent();
   if (present && !mounted_) {
     mount();
-  } else if (!present && mounted_) {
+  } else if (mounted_ && (!present || unmountPending_)) {
     Serial.println("SD card: removed");
     unmount();
   }
@@ -96,6 +103,7 @@ bool SDCard::presentMassStorage() {
   logbook_io::Guard transaction;
   if (!transaction) return false;
   if (!sim::usbMassStorageAvailable() || !mounted_ || !isCardPresent()) return false;
+  if (!log_releaseTrackFile(TRACK_CLOSE_WAIT_MS)) return false;
   ownership_.store(SDCardOwnership::HostOwned, std::memory_order_release);
   return true;
 }

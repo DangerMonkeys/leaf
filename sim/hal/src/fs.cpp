@@ -123,7 +123,7 @@ namespace fs {
 
   size_t File::write(const uint8_t* buffer, size_t size) {
     if (!impl_ || !impl_->file()) return 0;
-    if (const WriteHook hook = writeHook) hook(path(), size);
+    if (const WriteHook hook = writeHook; hook && !hook(path(), size)) return 0;
     return fwrite(buffer, 1, size, impl_->file());
   }
 
