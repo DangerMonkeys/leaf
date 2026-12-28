@@ -26,6 +26,11 @@ namespace fs {
 
   class FileImpl;
 
+  // Test support: called before each File::write, on the writing thread, with the path on the card.
+  // A hook that spends virtual time stands in for a slow card.
+  using WriteHook = void (*)(const char* path, size_t size);
+  void simSetWriteHook(WriteHook hook);
+
   class File : public Stream {
    public:
     File();

@@ -13,6 +13,7 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <atomic>
 #include <string>
 #include <vector>
 
@@ -117,8 +118,12 @@ namespace fs {
 
   size_t File::write(uint8_t c) { return write(&c, 1); }
 
+  static std::atomic<WriteHook> writeHook{nullptr};
+  void simSetWriteHook(WriteHook hook) { writeHook = hook; }
+
   size_t File::write(const uint8_t* buffer, size_t size) {
     if (!impl_ || !impl_->file()) return 0;
+    if (const WriteHook hook = writeHook) hook(path(), size);
     return fwrite(buffer, 1, size, impl_->file());
   }
 
