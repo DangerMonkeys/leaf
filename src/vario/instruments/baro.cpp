@@ -17,27 +17,33 @@
 #include "ui/audio/speaker.h"
 #include "ui/input/buttons.h"
 #include "ui/settings/settings.h"
+#include "units/pressure.h"
 #include "utils/flags_enum.h"
 #include "utils/magic_enum.h"
 
 constexpr size_t BARO_STARTUP_DISCARD_SAMPLES = 20;
+
+// Accepted altimeter settings (about 28 to 32 inHg)
+constexpr float MIN_ALT_SETTING_HPA = 948;
+constexpr float MAX_ALT_SETTING_HPA = 1084;
 
 // Singleton barometer instance for device
 Barometer baro;
 
 void Barometer::adjustAltSetting(int8_t dir, uint8_t count) {
   // TODO(#192): check whether settings is initialized before reading/using
-  float increase = .001;  //
-  if (count >= 1) increase *= 10;
-  if (count >= 8) increase *= 5;
+  const bool inHg = settings.units_pressure;
+  const float hpaPerUnit = inHg ? HPA_PER_INHG : 1;
+  const float resolution = inHg ? 0.001 : 0.1;  // smallest displayed increment
+  float step = resolution;
+  if (count >= 1) step = inHg ? 0.01 : 0.5;
+  if (count >= 8) step = inHg ? 0.05 : 2;
+  if (dir < 0) step = -step;
 
-  if (dir >= 1) {
-    altimeterSetting += increase;
-    if (altimeterSetting > 32.0) altimeterSetting = 32.0;
-  } else if (dir <= -1) {
-    altimeterSetting -= increase;
-    if (altimeterSetting < 28.0) altimeterSetting = 28.0;
-  }
+  // Step from the displayed value so that the result is a round number in the displayed unit
+  const float displayed = round(altimeterSetting / hpaPerUnit / resolution) * resolution;
+  altimeterSetting =
+      constrain((displayed + step) * hpaPerUnit, MIN_ALT_SETTING_HPA, MAX_ALT_SETTING_HPA);
   settings.vario_altSetting = altimeterSetting;
 
   // Invalidate adjusted altitudes
@@ -48,7 +54,7 @@ bool Barometer::syncToGPSAlt() {
   if (state_ != State::Ready) return false;
   if (!gps.altitude.isValid()) return false;
   altimeterSetting =
-      pressure_ / (3386.389 * pow(1 - gps.altitude.meters() * 100 / 4433100.0, 1 / 0.190264));
+      pressure_ / (100.0 * pow(1 - gps.altitude.meters() * 100 / 4433100.0, 1 / 0.190264));
   // TODO(#192): check whether settings is initialized before reading/using
   settings.vario_altSetting = altimeterSetting;
 
@@ -89,10 +95,11 @@ float baro_climbToUnits(int32_t climbrate, bool units_fpm) {
 void Barometer::init(void) {
   // recover saved altimeter setting
   // TODO(#192): check whether settings is initialized before reading/using
-  if (settings.vario_altSetting > 28.0 && settings.vario_altSetting < 32.0) {
+  if (settings.vario_altSetting >= MIN_ALT_SETTING_HPA &&
+      settings.vario_altSetting <= MAX_ALT_SETTING_HPA) {
     altimeterSetting = settings.vario_altSetting;
   } else {
-    altimeterSetting = 29.921;
+    altimeterSetting = DEF_ALT_SETTING;
   }
 
   // Clear any state
@@ -229,7 +236,7 @@ int32_t Barometer::altAdjusted() {
   if (!validAltAdjusted_) {
     validAltAdjusted_ = true;
     altAdjusted_ =
-        4433100.0 * (1.0 - pow((float)pressure_ / (altimeterSetting * 3386.389), (.190264)));
+        4433100.0 * (1.0 - pow((float)pressure_ / (altimeterSetting * 100.0), (.190264)));
   }
   return altAdjusted_;
 }

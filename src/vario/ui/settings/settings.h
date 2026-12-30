@@ -44,7 +44,7 @@
 // (lift air will apply from the lifty_air setting up to the climb_start value)
 #define DEF_LIFTY_AIR -4  // default -0.4m/s sink will trigger lifty air
 
-#define DEF_ALT_SETTING 29.921  // altimeter setting
+#define DEF_ALT_SETTING 1013.25  // altimeter setting (hPa)
 #define DEF_ALT_SYNC_GPS 1  // lock altimeter to GPS alt (to avoid local pressure setting issues)
 
 // Default GPS & Track Log Settings
@@ -118,6 +118,7 @@
 #define DEF_UNITS_speed 1     // 0 (kph), 				  1 (mph)
 #define DEF_UNITS_heading 1   // 0 (342 deg), 		  1 (NNW)
 #define DEF_UNITS_distance 1  // 0 (km, or m for <1km),	1 (miles, or ft for < 1000 feet)
+#define DEF_UNITS_pressure 1  // 0 (hPa),         1 (inHg)
 #define DEF_UNITS_hours 1     // 0 (24-hour time),  1 (12 hour time),
 
 struct VarioAudioProfile {
@@ -257,6 +258,7 @@ setting | samples | time avg
   bool units_speed;
   bool units_heading;
   bool units_distance;
+  bool units_pressure;
   bool units_hours;
 
   // manage-settings functions

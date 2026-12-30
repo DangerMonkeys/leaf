@@ -19,6 +19,7 @@ enum units_menu_items {
   cursor_units_distance,
   cursor_units_heading,
   cursor_units_temp,
+  cursor_units_pressure,
   cursor_units_hours
 
 };
@@ -34,7 +35,7 @@ void UnitsMenuPage::draw() {
     uint8_t y_spacing = 16;
     uint8_t setting_name_x = 2;
     uint8_t setting_choice_x = 68;
-    uint8_t menu_items_y[] = {190, 45, 60, 75, 90, 105, 120, 135};
+    uint8_t menu_items_y[] = {190, 45, 60, 75, 90, 105, 120, 135, 150};
 
     for (int i = 0; i <= cursor_max; i++) {
       const bool selected = i == cursor_position;
@@ -77,6 +78,12 @@ void UnitsMenuPage::draw() {
             u8g2.print("F");
           else
             u8g2.print("C");
+          break;
+        case cursor_units_pressure:
+          if (settings.units_pressure)
+            u8g2.print("inHg");
+          else
+            u8g2.print("hPa");
           break;
         case cursor_units_hours:
           if (settings.units_hours)
@@ -121,6 +128,10 @@ void UnitsMenuPage::setting_change(Button dir, ButtonEvent state, uint8_t count)
     case cursor_units_temp:
       if (state == ButtonEvent::CLICKED && (dir == Button::CENTER || dir == Button::RIGHT))
         settings.toggleBoolNeutral(&settings.units_temp);
+      break;
+    case cursor_units_pressure:
+      if (state == ButtonEvent::CLICKED && (dir == Button::CENTER || dir == Button::RIGHT))
+        settings.toggleBoolNeutral(&settings.units_pressure);
       break;
     case cursor_units_hours:
       if (state == ButtonEvent::CLICKED && (dir == Button::CENTER || dir == Button::RIGHT))
