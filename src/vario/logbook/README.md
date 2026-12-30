@@ -102,7 +102,8 @@ dated flights using filenames only. Existing clock metadata retains its schema's
 
 Standalone saving, loading, empty/unavailable and shutdown-failure messages use a 96×96
 rounded frame 3 pixels above the LCD center, with text centered inside. This leaves space above
-the logbook Delete row. Shutdown details say "No IGC file" or "IGC unverified". The
+the logbook Delete row. Shutdown details say "No IGC file", "IGC unverified"
+or, when the track itself was not fully saved, "IGC incomplete". The
 inline "Logbook save failed" warning on the immediate flight summary keeps its existing layout.
 
 ## Storage tests

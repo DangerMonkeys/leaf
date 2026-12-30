@@ -19,3 +19,4 @@ FreeRTOS on the ESP32 has a number of tasks already setup. The default loop() fu
 | -------- | ------- | ------------------------------------------------------ |
 | 10       | taskman | Legacy monolithic task manager. Things not updated yet |
 | 9        | Ble     | Bluetooth Low Energy send updates                      |
+| 5        | IgcWriter | Writes the IGC file; exists only while a track is open |

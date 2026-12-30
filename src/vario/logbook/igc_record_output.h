@@ -9,6 +9,7 @@
 // from the library and Leaf's standard J/K writer share the same canonical-LF checksum.
 class IgcRecordOutput : public FlightDiagnosticOutput {
  public:
+  static constexpr size_t G_RECORD_BYTES = MD5::DIGEST_SIZE + 3;
   explicit IgcRecordOutput(Print& output) : FlightDiagnosticOutput(output) {}
   using Print::write;
   void reset() { checksum_.Reset(); }
@@ -24,7 +25,7 @@ class IgcRecordOutput : public FlightDiagnosticOutput {
     if (written > start) checksum_.Update(data + start, written - start);
     return written;
   }
-  void writeGRecord() {
+  bool writeGRecord() {
     uint8_t raw[MD5::HASH_SIZE];
     checksum_.Finalize(raw);
     char line[MD5::DIGEST_SIZE + 4] = "G";
@@ -33,7 +34,8 @@ class IgcRecordOutput : public FlightDiagnosticOutput {
     line[MD5::DIGEST_SIZE + 1] = '\r';
     line[MD5::DIGEST_SIZE + 2] = '\n';
     // Bypass our hash update: the final G record is not part of its own checksum.
-    FlightDiagnosticOutput::write(reinterpret_cast<const uint8_t*>(line), MD5::DIGEST_SIZE + 3);
+    return FlightDiagnosticOutput::write(reinterpret_cast<const uint8_t*>(line), G_RECORD_BYTES) ==
+           G_RECORD_BYTES;
   }
 
  private:

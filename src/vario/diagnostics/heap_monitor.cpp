@@ -56,7 +56,7 @@ namespace heap_monitor {
     std::unique_ptr<Sample[]> samples;
     size_t nextSample = 0;
     size_t sampleTotal = 0;
-    RegisteredTask registeredTasks[] = {{"loop"}, {"ble"}, {"fanet_tx"}, {"fanet_rx"}};
+    RegisteredTask registeredTasks[] = {{"loop"}, {"ble"}, {"fanet_tx"}, {"fanet_rx"}, {"igc"}};
     StackMonitorState stackState = StackMonitorState::Idle;
     uint32_t stackStarted = 0;
     uint32_t lastStackSample = 0;

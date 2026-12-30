@@ -24,6 +24,7 @@
 #include "ui/display/message_box.h"
 #include "ui/display/pages/dialogs/page_alert_timerAutoStop.h"
 #include "ui/display/pages/dialogs/page_flight_summary.h"
+#include "ui/display/pages/dialogs/page_message.h"
 #include "ui/display/pages/fanet/page_fanet_stats.h"
 #include "ui/settings/settings.h"
 #include "utils/string_utils.h"
@@ -37,6 +38,8 @@ Flight* flight =
     NULL;  // Pointer to the current flight record (null if we're not deisred to be logging)
 Igc igcFlight;
 bool trackLogEnabledForFlight = false;
+bool trackStartedForFlight = false;  // Later files only continue a track after a card returns
+bool showingAlert_ = false;          // The auto-stop alert is on the display
 
 // TODO:  Delete ME
 
@@ -119,6 +122,39 @@ namespace {
       flightDiagnostics.record(FlightDiagnostics::Kind::MotionGap, interval.maxGapEndMs,
                                interval.maxGapMs, 0, interval.gaps);
   }
+
+  uint8_t trackProblems = 0;  // Not yet shown to the pilot
+  uint8_t trackProblemsShown = 0;
+  constexpr uint8_t CARD_REMOVED = 0x80;
+
+  // Tells the pilot once per flight about each way the track can lose data.
+  void showTrackProblems() {
+    trackProblems |= igcFlight.takeProblems();
+    if (trackStartedForFlight && !sdcard.isCardPresent()) {
+      // Failed writes are expected without a card.
+      trackProblems = CARD_REMOVED;
+    }
+    const uint8_t news = trackProblems & ~trackProblemsShown;
+    // The auto-stop alert closes whatever is on top, so wait for it to go.
+    if (!news || showingAlert_) return;
+    trackProblems = 0;
+    if (news & CARD_REMOVED)
+      trackProblemsShown = 0xFF;  // Everything else follows from this
+    else if (news & TrackWriter::WRITE_FAILED)
+      trackProblemsShown |= news | TrackWriter::QUEUE_FULL;
+    else
+      trackProblemsShown |= news;
+    const char* message = "Track has gaps.\nThe SD card is\ntoo slow.\n";
+    if (news & CARD_REMOVED)
+      message = "SD card was\nremoved. Track\nis not being\nrecorded.\n";
+    else if (news & TrackWriter::NO_MEMORY)
+      message = "Low memory.\nTrack is not\nbeing recorded.\n";
+    else if (news & TrackWriter::WRITE_FAILED)
+      message = "SD card error.\nThe track may\nhave gaps.\n";
+    Serial.printf("Track problem: 0x%02X\n", news);
+    PageMessage::show("Track", message);
+    speaker.playSound(fx::bad);
+  }
 }  // namespace
 
 //////////////////////////////////////////////////////////////////////////////////////////
@@ -164,6 +200,8 @@ void log_update() {
     captureGLoadExtrema();
     logbookEntry.refreshStartTimeFromSyncedClock(logbook);
 
+    if (trackLogEnabledForFlight) showTrackProblems();
+
     // We wish to save a tracklog, but the tracklog has not yet started.
     if (trackLogEnabledForFlight && !flight->started()) {
       if (!gps.hasUsableFix()) {
@@ -187,6 +225,12 @@ void log_update() {
       if (flight->startFlight()) {
         // TODO:  Make this sound much cooler
         speaker.playSound(fx::started);
+      }
+      if (flight->started() && trackStartedForFlight) {
+        // The card came back during the flight. Carry on in a new file with the same statistics.
+        logbookEntry.setTrack(flight->trackLogFormat(), flight->trackLogPath());
+      } else if (flight->started()) {
+        trackStartedForFlight = true;
 
         // if Altimeter GPS-SYNC is on, reset altimeter setting
         // so baro matches GPS when log is started
@@ -255,8 +299,6 @@ void log_writeStartDiagnostics(IgcLogger& logger) {
            (unsigned long)flightStartedAtMs, flightStartPaths);
   logger.writeLRecord(line);
 }
-
-bool showingAlert_ = false;
 
 bool flightTimer_autoStop() {
   if (baro.state() != Barometer::State::Ready) {
@@ -333,6 +375,10 @@ void flightTimer_markSavedPoint(const Waypoint& waypoint) {
   igcFlight.markSavedPoint(waypoint);
 }
 
+bool log_releaseTrackFile(uint32_t waitMs, bool cardRemoved) {
+  return igcFlight.releaseFile(waitMs, cardRemoved);
+}
+
 // start timer
 void flightTimer_start(FlightStartCause cause) {
   // Short-circuit if a flight is already started
@@ -363,6 +409,9 @@ void flightTimer_start(FlightStartCause cause) {
   logbook.temperature_max = logbook.temperature_min = logbook.temperature;
   logbookEntry.begin(logbook);
   trackLogEnabledForFlight = settings.log_saveTrack;
+  trackStartedForFlight = false;
+  trackProblems = trackProblemsShown = 0;
+  igcFlight.takeProblems();
 
   // Start the Fanet radio
   fanet_log::beginFlight();
@@ -398,6 +447,7 @@ void flightTimer_stop(bool showSummary, FlightEndCause cause) {
   const String trackPath = flight->started() ? flight->trackLogPath() : "";
 
   // Close the tracklog before finalizing the logbook reference to it.
+  bool trackSaved = !trackStartedForFlight;
   if (flight->started()) {
     const char* causeName = "MANUAL";
     switch (cause) {
@@ -415,6 +465,8 @@ void flightTimer_stop(bool showSummary, FlightEndCause cause) {
     }
     igcFlight.markEnd(causeName);
     flight->end(logbook, false);
+    trackProblems |= igcFlight.takeProblems();
+    trackSaved = igcFlight.fileSaved() && !(trackProblems & ~trackProblemsShown);
   }
   flightDiagnostics.end();
 
@@ -423,11 +475,16 @@ void flightTimer_stop(bool showSummary, FlightEndCause cause) {
     message_box::draw("Saving", "flight...");
   } while (u8g2.nextPage());
   const bool summarySaved = logbookEntry.finalize(logbook, trackFormat, trackPath);
-  if (!summarySaved && !showSummary) {
+  if ((!summarySaved || !trackSaved) && !showSummary) {
+    const char* trackState = trackPath.isEmpty() ? "No IGC file"
+                             : trackSaved        ? "IGC unverified"
+                                                 : "IGC incomplete";
     u8g2.firstPage();
     do {
-      message_box::draw("Logbook save", "failed",
-                        trackPath.isEmpty() ? "No IGC file" : "IGC unverified");
+      if (summarySaved)
+        message_box::draw("Track save", "failed", trackState);
+      else
+        message_box::draw("Logbook save", "failed", trackState);
     } while (u8g2.nextPage());
     delay(1000);  // Visible outcome before shutdown clears the display; no acknowledgement.
   }
@@ -436,14 +493,18 @@ void flightTimer_stop(bool showSummary, FlightEndCause cause) {
     LogbookEntrySummary snapshot;
     logbookEntry.summary(logbook, snapshot);
     dialog.show(logbook, logbookEntry.path(), trackPath, summarySaved, &snapshot);
+    if (!trackSaved)
+      PageMessage::show("Track", trackPath.isEmpty()
+                                     ? "No track file\nwas saved.\n"
+                                     : "The track file\nis incomplete.\nCheck the SD\ncard.\n");
   }
   logbookEntry.reset();
   // TODO:  A much cooler end flight sound.  Perhaps even an easter egg?
   if (!previouslyMuted) speaker.unMute();
-  speaker.playSound(summarySaved ? fx::confirm : fx::bad);
+  speaker.playSound(summarySaved && trackSaved ? fx::confirm : fx::bad);
   settings.resetShortcutVolume();
   flight = NULL;
-  trackLogEnabledForFlight = false;
+  trackLogEnabledForFlight = trackStartedForFlight = false;
   logbook = FlightStats();  // Reset the flight stats
 
   // Stop the Fanet radio

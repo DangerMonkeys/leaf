@@ -48,8 +48,9 @@ this recording. [IGC event definitions](https://leafvario.com/dev-references/fli
   during recording. Save after the flight under firmware SD ownership.
   Reuse the existing bounded diagnostic history where it fits and make
   overwritten samples visible in the exported report.
-- Hand ordinary IGC output to a lower-priority writer through a bounded
-  queue. Give the writer ownership of the file and preserve record order
+- **Implemented, needs device checks:** Hand ordinary IGC output to a lower-priority
+  writer through a bounded queue. See
+  [Writing the IGC file](https://leafvario.com/dev-references/flights_and_logging/#writing-the-igc-file). Give the writer ownership of the file and preserve record order
   and checksum behavior. The flight loop should return immediately when
   the queue is full. A full queue, short write, or unavailable card should
   surface a recording problem and preserve any recoverable data while the

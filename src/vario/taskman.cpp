@@ -254,7 +254,8 @@ void TaskManager::updateWhileCharging() {
 
     // Prep to end this cycle and sleep
     if (buttons.inspectPins() == Button::NONE && diagnostic_network.canSleepWhileCharging() &&
-        leafLogSync.canSleepWhileCharging() && !leaf_usb::shouldStayAwakeForHost()) {
+        leafLogSync.canSleepWhileCharging() && log_releaseTrackFile(0) &&
+        !leaf_usb::shouldStayAwakeForHost()) {
       goToSleep = true;  // get ready to sleep if no button is being pushed
     } else {
       goToSleep = false;

@@ -48,6 +48,7 @@ constexpr DWORD SD_CARD_FORMAT_ALLOCATION_UNIT_SIZE = 16384;
 constexpr auto SD_CARD_VOLUME_LABEL = "LEAF VARIO";
 constexpr auto SD_CARD_MOUNT_POINT = "/sdcard";
 constexpr auto SD_CARD_FORMAT_MOUNT_POINT = "/sdcard_format";
+constexpr uint32_t TRACK_CLOSE_WAIT_MS = 3000;
 constexpr uint32_t SD_CARD_REMOUNT_DELAYS_MS[] = {500, 1000, 2000, 3000};
 
 SDCard sdcard;
@@ -108,7 +109,7 @@ void SDCard::update() {
     }
 
     // or if we don't have a card when we DID before, "unmount"
-  } else if (!cardPresentNow && mounted_) {
+  } else if (mounted_ && (!cardPresentNow || unmountPending_)) {
     unmount();
   }
 }
@@ -282,6 +283,7 @@ bool SDCard::presentMassStorage() {
   logbook_io::Guard transaction;
   if (!transaction) return false;
   if (!msc_ || !mscStarted_ || !mounted_) return false;
+  if (!log_releaseTrackFile(TRACK_CLOSE_WAIT_MS)) return false;
 
   LogbookStore::beginRepairSession(false);
 
@@ -401,6 +403,10 @@ bool SDCard::takeExplicitEject() {
 void SDCard::unmount() {
   logbook_io::Guard transaction;
   if (!transaction) return;
+  // Do not hold up a flight for a removed card: update() comes back once the file is closed.
+  const bool removed = unmountPending_ || !isCardPresent();
+  unmountPending_ = removed && !log_releaseTrackFile(0, true);
+  if (unmountPending_ || (!removed && !log_releaseTrackFile(TRACK_CLOSE_WAIT_MS))) return;
   if (!acquireForFirmwareUse()) return;
   LogbookStore::beginRepairSession(false);
   heap_monitor::checkpoint("sd-unmount");
@@ -479,6 +485,12 @@ SDCard::FormatResult SDCard::formatDetailed(bool remount) {
     if (DEBUG_SDCARD) Serial.println("SDcard Format Failed: no card present");
     result.stage = "card_detection";
     result.error = ESP_ERR_NOT_FOUND;
+    return result;
+  }
+
+  if (!log_releaseTrackFile(TRACK_CLOSE_WAIT_MS)) {
+    result.stage = "track_open";
+    result.error = ESP_ERR_TIMEOUT;
     return result;
   }
 
