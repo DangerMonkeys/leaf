@@ -1,3 +1,4 @@
 # Preserve STEP export bytes and disable line-based merges.
 *.STEP binary
 *.step binary
+3.2.8/Leaf_PCBA_3.2.61_Quectel_Corrected.step filter=lfs diff=lfs merge=lfs -text
