@@ -414,6 +414,13 @@ test-climb-display-average: $(BUILD)/climb_display_average_test
 	@cd $(ROOT) && $(BUILD)/climb_display_average_test
 	@cd $(ROOT) && $(BUILD)/climb_display_average_test --verify-persistence
 
+.PHONY: test-nmea-format
+$(BUILD)/nmea_format_test: $(SIM)/tests/nmea_format.cpp $(ROOT)/src/vario/comms/nmea_format.h | deps
+	@$(CXX) $(CXXFLAGS) -o $@ $<
+
+test-nmea-format: $(BUILD)/nmea_format_test
+	@$(BUILD)/nmea_format_test
+
 # Standalone geometry experiments; no firmware/PlatformIO dependency setup.
 .PHONY: test-route-solver
 test-route-solver:

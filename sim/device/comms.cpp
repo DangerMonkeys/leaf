@@ -44,7 +44,6 @@ void BLE::on_receive(const FanetPacket& msg) {}
 void BLE::sendVarioUpdate() {}
 void BLE::sendGpsUpdate(TinyGPSPlus& gps) {}
 void BLE::sendFanetUpdate(FanetPacket& packetMsg) {}
-void BLE::addChecksumToNMEA(etl::istring& nmea) {}
 void BLE::bleTask(void*) {}
 void BLE::timerCallback(TimerHandle_t timer) {}
 
