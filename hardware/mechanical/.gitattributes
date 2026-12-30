@@ -1,0 +1,3 @@
+# Preserve STEP export bytes and disable line-based merges.
+*.STEP binary
+*.step binary
